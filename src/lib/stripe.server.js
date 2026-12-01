@@ -2,7 +2,7 @@ import { secrets } from "base44:runtime";
 
 const API = "https://api.stripe.com/v1";
 const STRIPE_VERSION = "2025-10-29.clover";
-const APP_ID = import.meta.env.VITE_BASE44_APP_ID || "";
+const APP_ID = secrets.get("BASE44_APP_ID") || import.meta.env.VITE_BASE44_APP_ID || "";
 
 function secretKey() {
   const key = secrets.get("STRIPE_SECRET_KEY");

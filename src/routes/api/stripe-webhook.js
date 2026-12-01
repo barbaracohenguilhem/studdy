@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { secrets } from "base44:runtime";
 import { stripeRequest, verifyWebhookSignature } from "@/lib/stripe.server";
+import { PRICE_LOOKUP_KEYS } from "@/lib/billing.server";
+
+const ALLOWED_LOOKUP_KEYS = new Set(Object.values(PRICE_LOOKUP_KEYS));
 
 const HANDLED_EVENTS = new Set([
   "checkout.session.completed",
@@ -15,6 +18,12 @@ async function saveSubscription(base44, subscription, extra = {}) {
   const userId = subscription.metadata?.user_id || extra.userId || null;
   const item = subscription.items?.data?.[0];
   const price = item?.price;
+
+  // Only a subscription on one of this app's own prices grants Pro.
+  if (price?.lookup_key && !ALLOWED_LOOKUP_KEYS.has(price.lookup_key)) {
+    console.error("Stripe webhook: unknown price", subscription.id, price.lookup_key);
+    return null;
+  }
   const periodEnd = item?.current_period_end || subscription.current_period_end || subscription.trial_end || null;
   const status = subscription.status;
 
@@ -88,8 +97,15 @@ export const Route = createFileRoute("/api/stripe-webhook")({
           if (session.metadata?.base44_test_checkout === "true") return Response.json({ received: true });
           if (!session.subscription) return Response.json({ received: true });
 
+          // A completed session can still be unpaid: only confirmed payment grants Pro.
+          const paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
+          if (!paid) return Response.json({ received: true });
+
           // Trust Stripe's subscription object, not the browser's return URL.
           const subscription = await stripeRequest(`subscriptions/${session.subscription}`);
+          if (!["active", "trialing"].includes(subscription.status)) {
+            return Response.json({ received: true });
+          }
           await saveSubscription(base44, subscription, {
             userId: session.client_reference_id || session.metadata?.user_id,
             email: session.customer_details?.email || null,
