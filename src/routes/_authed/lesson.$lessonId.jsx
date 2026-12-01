@@ -38,6 +38,10 @@ function LessonPage() {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
+    base44.analytics.track({ eventName: "lesson_started", properties: { mode: lesson.mode || "topic" } });
+  }, [lesson.id]);
+
+  useEffect(() => {
     return base44.entities.LessonTurn.subscribe((event) => {
       const turn = event?.data;
       if (event?.type !== "create" || !turn || turn.lesson_id !== lesson.id) return;

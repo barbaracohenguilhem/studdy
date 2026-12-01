@@ -1,5 +1,7 @@
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { base44 } from "@/api/base44Client";
 import BoardDiagram from "@/components/lesson/BoardDiagram";
 
 function WavyUnderline() {
@@ -104,6 +106,25 @@ export default function Whiteboard({ items = [], className, emptyHint = "Your wh
     if (item.kind === "step") stepCount += 1;
     return { item, step: stepCount };
   });
+
+  const totalSteps = stepCount;
+  const emittedSteps = useRef(null);
+
+  useEffect(() => {
+    if (emittedSteps.current === null) {
+      emittedSteps.current = totalSteps;
+      return;
+    }
+    const added = totalSteps - emittedSteps.current;
+    if (added <= 0) {
+      if (added < 0) emittedSteps.current = totalSteps;
+      return;
+    }
+    for (let i = 0; i < added; i += 1) {
+      base44.analytics.track({ eventName: "whiteboard_step_added" });
+    }
+    emittedSteps.current = totalSteps;
+  }, [totalSteps]);
 
   return (
     <div className={cn("board-grid relative h-full w-full overflow-y-auto", className)}>
