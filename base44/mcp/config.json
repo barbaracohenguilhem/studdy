@@ -1,4 +1,5 @@
 {
+  "auth": "oauth",
   "profiles": [
     {
       "id": "7c4a1f9d2b8e5a6304d1f2ab",
