@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, GraduationCap, PencilLine, Sparkles } from "lucid
 import Brand from "@/components/Brand";
 import UserMenu from "@/components/UserMenu";
 import Whiteboard from "@/components/lesson/Whiteboard";
+import SourcePicker from "@/components/lesson/SourcePicker";
 import { SAMPLE_BOARD } from "@/components/lesson/sampleBoard";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,22 +51,23 @@ function Home() {
 
   const [mode, setMode] = useState("topic");
   const [prompt, setPrompt] = useState("");
+  const [sources, setSources] = useState([]);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
 
   const firstName = (user?.full_name || "").split(" ")[0];
   const activeMode = MODES.find((m) => m.id === mode) ?? MODES[0];
-  const canStart = prompt.trim().length > 0;
+  const canStart = prompt.trim().length > 0 || sources.length > 0;
 
   const handleStart = async () => {
     if (!canStart || starting) {
-      if (!canStart) setError("Tell your tutor what to teach you first.");
+      if (!canStart) setError("Tell your tutor what to teach you, or add a source file first.");
       return;
     }
     setStarting(true);
     setError("");
     try {
-      const { lessonId } = await startLessonFn({ data: { prompt: prompt.trim(), mode } });
+      const { lessonId } = await startLessonFn({ data: { prompt: prompt.trim(), mode, sources } });
       navigate({ to: "/lesson/$lessonId", params: { lessonId } });
     } catch {
       setError("The tutor couldn't start the lesson. Please try again.");
@@ -132,6 +134,8 @@ function Home() {
                   }
                 }}
               />
+
+              <SourcePicker sources={sources} onChange={setSources} disabled={starting} />
 
               <div className="flex flex-col gap-2 border-t border-border/70 px-1 pb-1 pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-1.5">

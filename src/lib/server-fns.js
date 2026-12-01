@@ -49,14 +49,17 @@ Math formatting: plain unicode only (× ÷ − √ ² ³ π ± ≤ ≥ ≠ → �
 "say": 1-3 friendly spoken sentences for the chat, in the student's language. No markdown, no bullet lists.
 "title": short board title (only needed on the first turn).`;
 
-function buildPrompt({ mode, prompt, history, first }) {
+function buildPrompt({ mode, prompt, history, first, sourceCount = 0 }) {
   const focus = MODE_FOCUS[mode] || MODE_FOCUS.topic;
+  const attachments = sourceCount
+    ? `\nThe student attached ${sourceCount} file${sourceCount > 1 ? "s" : ""} to this request. Read ${sourceCount > 1 ? "them" : "it"} carefully and build the lesson from what ${sourceCount > 1 ? "they contain" : "it contains"}. If a file shows a problem, work that exact problem.\n`
+    : "";
   return `You are a warm, patient whiteboard tutor for school and college students. Pitch every explanation at a middle-school-to-college level: plain language, no jargon without explaining it, and never talk down to the student. ${focus}
 
 ${BOARD_RULES}
 
 The student's lesson request: "${prompt}"
-${history ? `\nThe lesson so far:\n${history}\n` : ""}
+${attachments}${history ? `\nThe lesson so far:\n${history}\n` : ""}
 Write the ${first ? "opening" : "next"} teaching turn. ${
     first
       ? "Open with a title item, restate the problem in one step, then give the first 2-3 steps. Between 3 and 6 items."
@@ -90,10 +93,15 @@ function formatHistory(turns) {
     .join("\n");
 }
 
-async function invokeTutor(base44, { mode, prompt, history, first }) {
+async function invokeTutor(base44, { mode, prompt, history, first, sources = [] }) {
+  const fileUris = (sources || [])
+    .map((source) => source?.file_uri)
+    .filter(Boolean)
+    .slice(0, 4);
   const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-    prompt: buildPrompt({ mode, prompt, history, first }),
+    prompt: buildPrompt({ mode, prompt, history, first, sourceCount: fileUris.length }),
     response_json_schema: TURN_SCHEMA,
+    ...(fileUris.length ? { file_urls: fileUris } : {}),
   });
   return normalizeTurn(result);
 }
@@ -102,23 +110,41 @@ export const startLesson = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
-      prompt: z.string().trim().min(1).max(2000),
+      prompt: z.string().trim().max(2000).default(""),
       mode: z.enum(["topic", "homework", "exam"]),
+      sources: z
+        .array(
+          z.object({
+            file_uri: z.string().min(1).max(600),
+            name: z.string().max(200),
+            mime: z.string().max(120).optional(),
+          }),
+        )
+        .max(4)
+        .default([]),
     }),
   )
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
+    const sources = data.sources ?? [];
+    const prompt =
+      data.prompt.trim() ||
+      (sources.length ? "Work through the problem or material in the attached file." : "");
+    if (!prompt) throw new Error("Tell your tutor what to teach you, or attach a file.");
+
     const turn = await invokeTutor(base44, {
       mode: data.mode,
-      prompt: data.prompt,
+      prompt,
       history: "",
       first: true,
+      sources,
     });
 
     const lesson = await base44.entities.Lesson.create({
-      title: turn.title || data.prompt.slice(0, 80),
-      prompt: data.prompt,
+      title: turn.title || prompt.slice(0, 80),
+      prompt,
       mode: data.mode,
+      sources,
     });
 
     const tutorTurn = await base44.entities.LessonTurn.create({
@@ -173,6 +199,7 @@ export const replyToLesson = createServerFn({ method: "POST" })
       prompt: lesson.prompt,
       history: formatHistory(page.items),
       first: false,
+      sources: lesson.sources || [],
     });
 
     const tutorTurn = await base44.entities.LessonTurn.create({

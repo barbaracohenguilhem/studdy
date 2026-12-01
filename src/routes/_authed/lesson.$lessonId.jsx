@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import Brand from "@/components/Brand";
 import Whiteboard from "@/components/lesson/Whiteboard";
 import ChatPanel from "@/components/lesson/ChatPanel";
+import LessonSources from "@/components/lesson/LessonSources";
 import { Button } from "@/components/ui/button";
 import { getLesson, replyToLesson } from "@/lib/server-fns";
 
@@ -82,6 +83,8 @@ function LessonPage() {
           End lesson
         </Button>
       </header>
+
+      <LessonSources sources={lesson.sources} />
 
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="h-[44vh] shrink-0 lg:h-auto lg:min-h-0 lg:flex-1">
