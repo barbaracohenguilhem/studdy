@@ -15,6 +15,16 @@ export default {
   		colors: {
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
+  			ink: {
+  				DEFAULT: 'hsl(var(--ink))',
+  				soft: 'hsl(var(--ink-soft))'
+  			},
+  			paper: 'hsl(var(--paper))',
+  			marker: {
+  				blue: 'hsl(var(--marker-blue))',
+  				pink: 'hsl(var(--marker-pink))',
+  				green: 'hsl(var(--marker-green))'
+  			},
   			card: {
   				DEFAULT: 'hsl(var(--card))',
   				foreground: 'hsl(var(--card-foreground))'
