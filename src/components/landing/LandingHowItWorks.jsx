@@ -3,25 +3,25 @@ import { FileText, LineChart, Mic } from "lucide-react";
 const STEPS = [
   {
     n: "1",
-    title: "Say what you're studying",
-    text: "A question in your own words, a photo of the worksheet, or the notes your teacher handed out.",
+    title: "Diga o que está estudando",
+    text: "Uma pergunta com suas palavras, a foto da lista de exercícios ou o resumo que o professor passou.",
   },
   {
     n: "2",
-    title: "Watch the board fill in",
-    text: "Steps appear one at a time, numbered and in order, with the formulas called out and diagrams where they help.",
+    title: "Veja o quadro se completar",
+    text: "Os passos aparecem um de cada vez, numerados e em ordem, com as fórmulas destacadas e diagramas quando ajudam.",
   },
   {
     n: "3",
-    title: "Ask until it clicks",
-    text: "Stuck? Type it or talk out loud. Your tutor gives a smaller step or a hint instead of repeating itself.",
+    title: "Pergunte até entender",
+    text: "Travou? Escreva ou fale em voz alta. O tutor dá um passo menor ou uma dica, em vez de repetir a mesma frase.",
   },
 ];
 
 const EXTRAS = [
-  { icon: Mic, label: "Talk to your tutor out loud" },
-  { icon: FileText, label: "Attach PDFs and photos of your work" },
-  { icon: LineChart, label: "Graphs, number lines and diagrams" },
+  { icon: Mic, label: "Converse com o tutor em voz alta" },
+  { icon: FileText, label: "Anexe PDFs e fotos do seu material" },
+  { icon: LineChart, label: "Gráficos, retas numéricas e diagramas" },
 ];
 
 export default function LandingHowItWorks() {
@@ -30,10 +30,10 @@ export default function LandingHowItWorks() {
       <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
         <div>
           <h2 className="font-heading text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-            From stuck to sorted, in three moves
+            Do travado ao resolvido, em três passos
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-            No lesson planning and no blank page. You bring the question, your tutor brings the method.
+            Sem plano de estudo e sem página em branco. Você traz a dúvida, o tutor traz o método.
           </p>
           <ul className="mt-7 space-y-3">
             {EXTRAS.map((item) => {

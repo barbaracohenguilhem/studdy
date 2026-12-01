@@ -10,11 +10,11 @@ import { useAuth } from "@/lib/AuthContext";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Tutorly — AI Whiteboard Tutor" },
+      { title: "Studdy — tutor de quadro branco com IA" },
       {
         name: "description",
         content:
-          "Your AI whiteboard tutor. Type a question, paste your homework or attach your notes, and every step gets written out and explained.",
+          "Digite uma dúvida, cole a tarefa de casa ou anexe seu material: o tutor escreve cada passo no quadro e explica em português, no seu ritmo.",
       },
     ],
   }),
@@ -28,24 +28,30 @@ function LandingPage() {
   return (
     <div className="min-h-[100dvh] bg-background">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-5">
-        <Link to="/" aria-label="Tutorly home">
+        <Link to="/" aria-label="Studdy — página inicial">
           <Brand />
         </Link>
         <nav className="flex items-center gap-2">
+          <Link
+            to="/planos"
+            className="hidden px-2 text-sm font-semibold text-muted-foreground hover:text-foreground sm:block"
+          >
+            Planos
+          </Link>
           {signedIn ? (
             <Button asChild size="sm" className="rounded-full font-semibold">
               <Link to="/learn">
-                My whiteboard
+                Meu quadro
                 <ArrowRight className="ml-1 h-3.5 w-3.5" />
               </Link>
             </Button>
           ) : (
             <>
               <Button asChild size="sm" variant="ghost" className="rounded-full font-semibold">
-                <Link to="/login">Sign in</Link>
+                <Link to="/login">Entrar</Link>
               </Button>
               <Button asChild size="sm" className="rounded-full font-semibold">
-                <Link to="/register">Get started</Link>
+                <Link to="/register">Começar grátis</Link>
               </Button>
             </>
           )}
@@ -59,10 +65,10 @@ function LandingPage() {
       <section className="border-t border-border bg-card/60">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-5 py-16 text-center">
           <h2 className="max-w-xl font-heading text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-            Bring your hardest question to the board
+            Traga a dúvida mais difícil para o quadro
           </h2>
           <p className="max-w-lg text-base leading-relaxed text-muted-foreground">
-            Free to start, and every subject gets the same patient, step-by-step treatment.
+            Comece de graça. Toda matéria recebe o mesmo tratamento paciente, passo a passo, em português.
           </p>
           <Button
             asChild
@@ -70,18 +76,37 @@ function LandingPage() {
             className="mt-2 rounded-full bg-gradient-to-r from-marker-pink to-marker-blue px-6 text-base font-bold text-white shadow-md hover:opacity-95"
           >
             <Link to={signedIn ? "/learn" : "/register"}>
-              {signedIn ? "Open my whiteboard" : "Start learning free"}
+              {signedIn ? "Abrir meu quadro" : "Começar grátis"}
               <ArrowRight className="ml-1 h-4 w-4" />
             </Link>
           </Button>
+          <Link to="/planos" className="text-sm font-semibold text-marker-blue hover:underline">
+            Ver os planos e preços
+          </Link>
         </div>
       </section>
 
       <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-7 sm:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 sm:flex-row">
           <Brand />
-          <p className="text-sm text-muted-foreground">Built for school and college students.</p>
+          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-muted-foreground">
+            <Link to="/planos" className="hover:text-foreground">
+              Planos
+            </Link>
+            <Link to="/privacidade" className="hover:text-foreground">
+              Privacidade
+            </Link>
+            <Link to="/termos" className="hover:text-foreground">
+              Termos de uso
+            </Link>
+            <Link to="/login" className="hover:text-foreground">
+              Entrar
+            </Link>
+          </nav>
         </div>
+        <p className="mx-auto max-w-6xl px-5 pb-8 text-center text-xs text-muted-foreground sm:text-left">
+          © 2026 Studdy. Feito para estudantes do ensino médio e da faculdade.
+        </p>
       </footer>
     </div>
   );

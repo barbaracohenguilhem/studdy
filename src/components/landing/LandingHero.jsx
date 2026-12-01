@@ -10,34 +10,34 @@ export default function LandingHero({ signedIn }) {
       <div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-marker-pink" />
-          AI whiteboard tutor for school and college
+          Tutor de quadro branco com IA, em português
         </span>
 
         <h1 className="mt-5 font-heading text-4xl font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-          Every step{" "}
+          Cada passo{" "}
           <span className="relative inline-block text-marker-blue">
-            written out
+            escrito no quadro
             <svg
-              viewBox="0 0 200 12"
+              viewBox="0 0 260 12"
               className="absolute -bottom-1.5 left-0 h-3 w-full text-marker-pink"
               fill="none"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
               <path
-                d="M2 8c40-6 80-6 118-2 38 4 60 3 78-3"
+                d="M2 8c50-6 100-6 148-2 48 4 78 3 108-3"
                 stroke="currentColor"
                 strokeWidth="4"
                 strokeLinecap="round"
               />
             </svg>
           </span>
-          , not just answered.
+          , não só a resposta.
         </h1>
 
         <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Type a question, paste your homework, or attach your notes. Your tutor works the problem on a
-          whiteboard, explains each move in plain language, and draws the diagram when a picture says it faster.
+          Digite uma dúvida, cole a tarefa de casa ou anexe a foto do exercício. O tutor resolve no quadro, explica
+          cada passagem em linguagem simples e desenha o gráfico quando a imagem explica mais rápido que o texto.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -48,7 +48,7 @@ export default function LandingHero({ signedIn }) {
               className="rounded-full bg-gradient-to-r from-marker-pink to-marker-blue px-6 text-base font-bold text-white shadow-md hover:opacity-95"
             >
               <Link to="/learn">
-                Open my whiteboard
+                Abrir meu quadro
                 <ArrowRight className="ml-1 h-4 w-4" />
               </Link>
             </Button>
@@ -60,19 +60,19 @@ export default function LandingHero({ signedIn }) {
                 className="rounded-full bg-gradient-to-r from-marker-pink to-marker-blue px-6 text-base font-bold text-white shadow-md hover:opacity-95"
               >
                 <Link to="/register">
-                  Start learning free
+                  Começar grátis
                   <ArrowRight className="ml-1 h-4 w-4" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full px-6 text-base font-semibold">
-                <Link to="/login">I already have an account</Link>
+                <Link to="/login">Já tenho conta</Link>
               </Button>
             </>
           )}
         </div>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          Topic lessons, homework help and exam prep. First board in seconds, no setup.
+          Matéria nova, tarefa de casa e revisão de prova. Primeiro quadro em segundos, sem instalar nada.
         </p>
       </div>
 
@@ -81,7 +81,7 @@ export default function LandingHero({ signedIn }) {
         <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-card shadow-2xl shadow-ink/10">
           <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-              Live board
+              Quadro de exemplo
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-marker-pink/60" />

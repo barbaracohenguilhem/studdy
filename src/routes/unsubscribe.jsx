@@ -5,7 +5,7 @@ import Brand from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/unsubscribe")({
-  head: () => ({ meta: [{ title: "Unsubscribe" }] }),
+  head: () => ({ meta: [{ title: "Cancelar inscrição — Studdy" }] }),
   component: UnsubscribePage,
 });
 
@@ -66,7 +66,7 @@ function UnsubscribePage() {
         {status === "loading" ? (
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="h-7 w-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">Updating your email preferences…</p>
+            <p className="text-sm text-muted-foreground">Atualizando suas preferências de e-mail…</p>
           </div>
         ) : null}
 
@@ -75,14 +75,14 @@ function UnsubscribePage() {
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-marker-green/15">
               <CheckCircle2 className="h-6 w-6 text-marker-green" />
             </span>
-            <h1 className="font-display text-3xl font-semibold leading-tight text-ink">You're unsubscribed</h1>
+            <h1 className="font-display text-3xl font-semibold leading-tight text-ink">Inscrição cancelada</h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              You won't get any more marketing emails from us. Transactional emails, like receipts and password
-              resets, will still arrive.
+              Você não vai receber mais e-mails de marketing. E-mails transacionais, como recibos e redefinição de
+              senha, continuam chegando.
             </p>
             {preview ? (
               <span className="mt-1 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Preview
+                Prévia
               </span>
             ) : null}
           </div>
@@ -93,10 +93,10 @@ function UnsubscribePage() {
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
               <MailX className="h-6 w-6 text-destructive" />
             </span>
-            <h1 className="font-display text-3xl font-semibold leading-tight text-ink">This link isn't valid</h1>
+            <h1 className="font-display text-3xl font-semibold leading-tight text-ink">Este link não é válido</h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              The unsubscribe link is incomplete or has expired. Open the link from a recent email, or contact us and
-              we'll take care of it.
+              O link de cancelamento está incompleto ou expirou. Abra o link de um e-mail recente ou fale com a gente
+              que resolvemos.
             </p>
           </div>
         ) : null}
@@ -106,12 +106,12 @@ function UnsubscribePage() {
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-marker-pink/15">
               <AlertTriangle className="h-6 w-6 text-marker-pink" />
             </span>
-            <h1 className="font-display text-3xl font-semibold leading-tight text-ink">Something went wrong</h1>
+            <h1 className="font-display text-3xl font-semibold leading-tight text-ink">Algo deu errado</h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              We couldn't update your preferences just now. Please try again.
+              Não conseguimos atualizar suas preferências agora. Tente de novo.
             </p>
             <Button className="mt-2 rounded-full" onClick={retry}>
-              Try again
+              Tentar de novo
             </Button>
           </div>
         ) : null}

@@ -12,8 +12,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Tutorly — AI Whiteboard Tutor" },
-      { name: "description", content: "Your AI whiteboard tutor. Every step written out on the board, explained in the chat." },
+      { title: "Studdy — tutor de quadro branco com IA" },
+      {
+        name: "description",
+        content: "Seu tutor de quadro branco com IA. Cada passo escrito no quadro e explicado em português, no seu ritmo.",
+      },
     ],
     // No icon link: the platform adds the app's logo when serving.
     links: [
@@ -38,7 +41,7 @@ function RootComponent() {
 // The document. There is no index.html: the server renders <html> from here.
 function RootDocument({ children }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>

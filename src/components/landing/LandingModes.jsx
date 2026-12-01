@@ -3,18 +3,18 @@ import { BookOpen, GraduationCap, PencilLine } from "lucide-react";
 const MODES = [
   {
     icon: BookOpen,
-    title: "Learn a topic",
-    text: "Start from the one idea everything else hangs on, then build up with a worked example and something small to try.",
+    title: "Aprender uma matéria",
+    text: "Começa pela ideia que sustenta todo o resto, com um exemplo resolvido e algo pequeno para você tentar.",
   },
   {
     icon: PencilLine,
-    title: "Work your homework",
-    text: "Paste the exact problem. Every line is checked before the next one, and the answer lands highlighted at the end.",
+    title: "Resolver a tarefa",
+    text: "Cole o enunciado exato. Cada linha é conferida antes da próxima, e a resposta aparece destacada no fim.",
   },
   {
     icon: GraduationCap,
-    title: "Prep for an exam",
-    text: "Get the rule that actually gets tested, one representative question, and the trap students usually fall into.",
+    title: "Revisar para a prova",
+    text: "A regra que costuma cair, uma questão representativa e a pegadinha em que a maioria dos alunos tropeça.",
   },
 ];
 
@@ -23,7 +23,7 @@ export default function LandingModes() {
     <section className="border-y border-border bg-card/60">
       <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
         <h2 className="max-w-2xl font-heading text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          One tutor, three ways to use it
+          Um tutor, três jeitos de usar
         </h2>
         <div className="mt-9 grid gap-5 sm:grid-cols-3">
           {MODES.map((mode) => {

@@ -7,7 +7,7 @@ export function AuthLayout({ title, subtitle, footer, children }) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10 text-foreground">
       <div className="w-full max-w-md">
         <div className="mb-7 flex flex-col items-center text-center">
-          <Link to="/" aria-label="Tutorly home" className="mb-5">
+          <Link to="/" aria-label="Studdy — página inicial" className="mb-5">
             <Brand />
           </Link>
           <h1 className="font-heading text-3xl font-extrabold tracking-tight">{title}</h1>
