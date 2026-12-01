@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { createVoiceSession, endVoiceSession } from "@/lib/voice.server";
 
 const BOARD_ITEM_SCHEMA = {
   type: "object",
@@ -259,4 +260,30 @@ export const replyToLesson = createServerFn({ method: "POST" })
     });
 
     return { turn: tutorTurn };
+  });
+
+export const startVoiceTutor = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      lessonId: z.string().min(1).max(64),
+      sdp: z.string().min(1).max(100000),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const lesson = await base44.entities.Lesson.get(data.lessonId);
+    const session = await createVoiceSession(base44, {
+      sdp: data.sdp,
+      lessonContext: `Lesson id: ${lesson.id}. Title: ${lesson.title}. Mode: ${lesson.mode}. The student's original request: ${lesson.prompt}.`,
+    });
+    return { sessionId: session.sessionId, sdp: session.sdp, expiresAt: session.expiresAt };
+  });
+
+export const endVoiceTutor = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ sessionId: z.string().min(1).max(200) }))
+  .handler(async ({ data, context }) => {
+    await endVoiceSession(context.getBase44(), data.sessionId);
+    return { ok: true };
   });

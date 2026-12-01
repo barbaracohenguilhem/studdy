@@ -1,0 +1,16 @@
+{
+  "profiles": [
+    {
+      "id": "7c4a1f9d2b8e5a6304d1f2ab",
+      "name": "Live Whiteboard Tutor",
+      "description": "Live voice tutor for one lesson: talks with the student in any language, answers questions out loud, and writes the reasoning as short steps on the lesson whiteboard.",
+      "tools": {
+        "entity_overrides": {
+          "Lesson": { "operations": ["read"] },
+          "LessonTurn": { "operations": ["read", "create"] },
+          "User": { "operations": [] }
+        }
+      }
+    }
+  ]
+}

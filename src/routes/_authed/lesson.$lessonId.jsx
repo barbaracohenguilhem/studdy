@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Square } from "lucide-react";
@@ -7,7 +7,9 @@ import Brand from "@/components/Brand";
 import Whiteboard from "@/components/lesson/Whiteboard";
 import ChatPanel from "@/components/lesson/ChatPanel";
 import LessonSources from "@/components/lesson/LessonSources";
+import VoiceTutor from "@/components/lesson/VoiceTutor";
 import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
 import { getLesson, replyToLesson } from "@/lib/server-fns";
 
 const MODE_LABELS = { topic: "Topic", homework: "Homework", exam: "Exam prep" };
@@ -32,6 +34,14 @@ function LessonPage() {
 
   const [turns, setTurns] = useState(initialTurns);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    return base44.entities.LessonTurn.subscribe((event) => {
+      const turn = event?.data;
+      if (event?.type !== "create" || !turn || turn.lesson_id !== lesson.id) return;
+      setTurns((prev) => (prev.some((item) => item.id === turn.id) ? prev : [...prev, turn]));
+    });
+  }, [lesson.id]);
 
   const boardItems = turns
     .filter((turn) => turn.role === "tutor")
@@ -91,6 +101,7 @@ function LessonPage() {
           <Whiteboard items={boardItems} emptyHint="Your tutor is warming up the markers…" />
         </div>
         <div className="flex min-h-0 flex-1 flex-col border-t border-border lg:w-[400px] lg:flex-none lg:border-l lg:border-t-0">
+          <VoiceTutor lessonId={lesson.id} />
           <ChatPanel turns={turns} sending={sending} onSend={handleSend} className="min-h-0 flex-1" />
         </div>
       </main>
