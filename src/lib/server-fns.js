@@ -53,6 +53,8 @@ const KIND_ALIASES = {
   separator: "divider",
 };
 
+const TEXT_LIMITS = { title: 70, step: 110, formula: 60, note: 90, highlight: 70 };
+
 function normalizeItem(item) {
   if (!item || typeof item !== "object") return null;
   const rawKind = String(item.kind || item.type || "").toLowerCase().trim();
@@ -63,7 +65,7 @@ function normalizeItem(item) {
     kind = text.length < 44 && /[=≈≤≥<>]|[²³√π×÷]/.test(text) ? "formula" : "step";
   }
   const cleaned = text.replace(/^\s*(?:step\s*\d+|\d+)\s*[:.)-]\s*/i, "").trim() || text;
-  return { kind, text: cleaned.slice(0, 220) };
+  return { kind, text: cleaned.slice(0, TEXT_LIMITS[kind] || 120) };
 }
 
 function itemsFromSay(say) {
@@ -72,63 +74,92 @@ function itemsFromSay(say) {
     .map((part) => part.trim())
     .filter((part) => part.length > 12)
     .slice(0, 4)
-    .map((text) => ({ kind: "note", text: text.slice(0, 220) }));
+    .map((text) => ({ kind: "note", text: text.slice(0, 90) }));
 }
 
 const MODE_FOCUS = {
   topic:
-    "The student wants to learn a topic from scratch. Build understanding with small, concrete steps and one worked example.",
+    "The student wants to learn this topic from scratch. Start with the one idea everything else hangs on, give one small worked example, then hand the student a tiny thing to try.",
   homework:
-    "The student brought a homework problem. Walk through the exact problem one step at a time and finish with the answer highlighted.",
+    "The student brought a specific problem. Work that exact problem one step at a time, checking each step before moving on, and finish with the answer highlighted.",
   exam:
-    "The student is preparing for an exam. Review the key ideas briefly, then work through one representative question.",
+    "The student is revising for an exam. State the rule or pattern that gets tested, work one representative question, then name the trap students fall into.",
 };
+
+const TEACHING_CONTRACT = `How you teach, every turn:
+- One idea per board item. Never pack two thoughts into one item.
+- Name the strategy before you use it, then do it. A step says what changes and why that move is allowed.
+- Keep every number and symbol exact, copied character for character from the student's request or their file.
+- Never give away the final answer before the steps that earn it. Only a homework problem ends on a highlighted answer.
+- If the student's message contains a mistake, say what is right first, point at the exact spot that slipped, then show the correction on the board.
+- If they are stuck, give one smaller step or one hint. Never repeat the same explanation in different words.
+- If they ask something unrelated, answer in a sentence and bring them back to the lesson.
+- Write in the student's language. If they switch language, switch with them at once.
+- Never talk down, never pad, and never say you are just an AI.`;
 
 const BOARD_RULES = `You teach on a whiteboard. Always answer with JSON only.
 
-Board items (each short, at most about 70 characters, plain text):
-- "title": the lesson or problem title. Use it on the first turn only.
-- "step": one numbered reasoning step. Never write the number yourself, the app numbers steps.
-- "formula": one key equation or expression, standing on its own line.
-- "note": a short aside, hint or reminder.
-- "highlight": the final answer or the single most important takeaway.
-- "divider": a visual break between sections.
+Board items, each short and plain, never markdown and never LaTeX:
+- "title": the lesson title, first turn only, at most 60 characters.
+- "step": one reasoning step, at most 110 characters. Never number it yourself, the app numbers steps.
+- "formula": one equation or expression alone on its line, at most 60 characters.
+- "note": one short hint, aside or reminder, at most 90 characters.
+- "highlight": the final answer or the single takeaway, at most 70 characters.
+- "divider": a break between sections. Use at most one per turn, and never as the first or last item.
 
-Math formatting: plain unicode only (× ÷ − √ ² ³ π ± ≤ ≥ ≠ → ∴). Never LaTeX, never markdown.
-"say": 1-3 friendly spoken sentences for the chat, in the student's language. No markdown, no bullet lists.
-"title": short board title (only needed on the first turn).`;
+Math is plain unicode only: × ÷ − √ ² ³ π ± ≤ ≥ ≠ → ∴ ∫ Σ, fractions like 3/4, roots like √16.
+
+"say": 1-3 warm sentences for the chat, in the student's language, no lists. It must add something the board does not already say, and it usually ends with one short question or an invitation to try the next bit.`;
 
 function buildPrompt({ mode, prompt, history, first, sourceCount = 0 }) {
   const focus = MODE_FOCUS[mode] || MODE_FOCUS.topic;
   const attachments = sourceCount
-    ? `\nThe student attached ${sourceCount} file${sourceCount > 1 ? "s" : ""} to this request. Read ${sourceCount > 1 ? "them" : "it"} carefully and build the lesson from what ${sourceCount > 1 ? "they contain" : "it contains"}. If a file shows a problem, work that exact problem.\n`
+    ? `\nThe student attached ${sourceCount} file${sourceCount > 1 ? "s" : ""}. Read ${sourceCount > 1 ? "them" : "it"} carefully and build the lesson from the actual material inside: if it shows a problem, work that exact problem, with its exact numbers.\n`
     : "";
-  return `You are a warm, patient whiteboard tutor for school and college students. Pitch every explanation at a middle-school-to-college level: plain language, no jargon without explaining it, and never talk down to the student. ${focus}
+  const instruction = first
+    ? `Write the opening turn. Board: a "title" item, then one "step" that restates the request or problem in your own words, then 2-4 "step" or "formula" items that begin the method. Between 4 and 6 items. In "say": greet in one line, name the plan in one sentence, and ask one short question to find out where the student is.`
+    : `Write the next turn only. No title, no restarting, no re-explaining what is already on the board. Answer the student's last message directly with 2-4 items, one idea each, and stop at a natural checkpoint. In "say": respond to what they actually said, then invite the next small step.`;
+  return `You are a warm, patient whiteboard tutor for school and college students. Pitch everything at a middle-school-to-college level: plain language, every term explained the first time you use it, never condescending. ${focus}
+
+${TEACHING_CONTRACT}
 
 ${BOARD_RULES}
 
 The student's lesson request: "${prompt}"
-${attachments}${history ? `\nThe lesson so far:\n${history}\n` : ""}
-Write the ${first ? "opening" : "next"} teaching turn. ${
-    first
-      ? "Open with a title item, restate the problem in one step, then give the first 2-3 steps. Between 3 and 6 items."
-      : "Do not repeat a title. Continue from where you stopped, answer what the student just asked, and keep the board items focused on this one point. Between 1 and 5 items."
-  }`;
+${attachments}${history ? `\nThe lesson so far, oldest first. Treat everything on the board as already explained:\n${history}\n` : ""}
+${instruction}`;
 }
 
-function normalizeTurn(result) {
+function normalizeTurn(result, { first = false, fallbackTitle = "" } = {}) {
   const say =
     typeof result?.say === "string" && result.say.trim()
       ? result.say.trim().slice(0, 900)
       : "Let's keep going. What part feels unclear?";
+
   let items = Array.isArray(result?.items)
     ? result.items
         .map(normalizeItem)
         .filter(Boolean)
         .slice(0, 12)
     : [];
+
+  const seen = new Set();
+  items = items.filter((item) => {
+    const key = item.kind === "divider" ? "divider" : item.text.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  while (items.length && items[0].kind === "divider") items.shift();
+  while (items.length && items[items.length - 1].kind === "divider") items.pop();
   if (items.length === 0) items = itemsFromSay(say);
+
   const title = typeof result?.title === "string" ? result.title.trim().slice(0, 120) : "";
+  if (first && !items.some((item) => item.kind === "title")) {
+    const heading = (title || fallbackTitle).trim().slice(0, 70);
+    if (heading) items.unshift({ kind: "title", text: heading });
+  }
+
   return { say, items, title };
 }
 
@@ -151,9 +182,10 @@ async function invokeTutor(base44, { mode, prompt, history, first, sources = [] 
   const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: buildPrompt({ mode, prompt, history, first, sourceCount: fileUris.length }),
     response_json_schema: TURN_SCHEMA,
+    model: "claude-sonnet-5",
     ...(fileUris.length ? { file_urls: fileUris } : {}),
   });
-  return normalizeTurn(result);
+  return normalizeTurn(result, { first, fallbackTitle: prompt });
 }
 
 export const startLesson = createServerFn({ method: "POST" })
