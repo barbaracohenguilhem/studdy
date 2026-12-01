@@ -86,8 +86,8 @@ function LessonPage() {
             variant="ghost"
             size="icon"
             className="shrink-0 rounded-full"
-            onClick={() => navigate({ to: "/" })}
-            aria-label="Back to home"
+            onClick={() => navigate({ to: "/learn" })}
+            aria-label="Back to my whiteboard"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -103,7 +103,7 @@ function LessonPage() {
           variant="outline"
           size="sm"
           className="shrink-0 rounded-full"
-          onClick={() => navigate({ to: "/" })}
+          onClick={() => navigate({ to: "/learn" })}
         >
           <Square className="mr-1.5 h-3 w-3" />
           End lesson

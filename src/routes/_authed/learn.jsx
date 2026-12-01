@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { startLesson } from "@/lib/server-fns";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/_authed/")({
+export const Route = createFileRoute("/_authed/learn")({
   component: Home,
 });
 
