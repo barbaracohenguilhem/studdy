@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import BoardDiagram from "@/components/lesson/BoardDiagram";
 
 function WavyUnderline() {
   return (
@@ -67,6 +68,15 @@ function BoardItem({ item, step }) {
       <div className="my-4 inline-block -rotate-1 rounded-xl border-2 border-marker-pink/70 bg-marker-pink/10 px-5 py-3 shadow-md">
         <p className="font-display text-3xl font-semibold leading-snug text-ink sm:text-4xl">{text}</p>
       </div>
+    );
+  }
+
+  if (item.kind === "diagram") {
+    return (
+      <figure className="w-full">
+        <BoardDiagram diagram={item.diagram} />
+        {text ? <figcaption className="font-display text-xl text-ink-soft">{text}</figcaption> : null}
+      </figure>
     );
   }
 

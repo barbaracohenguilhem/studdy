@@ -3,16 +3,65 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { createVoiceSession, endVoiceSession } from "@/lib/voice.server";
 
+const DIAGRAM_SCHEMA = {
+  type: "object",
+  properties: {
+    type: { type: "string", enum: ["plot", "numberline", "bars", "flow", "shape"] },
+    xMin: { type: "number" },
+    xMax: { type: "number" },
+    yMin: { type: "number" },
+    yMax: { type: "number" },
+    points: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { x: { type: "number" }, y: { type: "number" }, label: { type: "string" } },
+      },
+    },
+    lines: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          x1: { type: "number" },
+          y1: { type: "number" },
+          x2: { type: "number" },
+          y2: { type: "number" },
+          label: { type: "string" },
+        },
+      },
+    },
+    min: { type: "number" },
+    max: { type: "number" },
+    marks: {
+      type: "array",
+      items: { type: "object", properties: { value: { type: "number" }, label: { type: "string" } } },
+    },
+    items: {
+      type: "array",
+      items: { type: "object", properties: { label: { type: "string" }, value: { type: "number" } } },
+    },
+    steps: {
+      type: "array",
+      items: { type: "object", properties: { label: { type: "string" } } },
+    },
+    shape: { type: "string", enum: ["triangle", "rectangle", "circle"] },
+    sides: { type: "array", items: { type: "string" } },
+  },
+  required: ["type"],
+};
+
 const BOARD_ITEM_SCHEMA = {
   type: "object",
   properties: {
     kind: {
       type: "string",
-      enum: ["title", "step", "formula", "note", "highlight", "divider"],
+      enum: ["title", "step", "formula", "note", "highlight", "divider", "diagram"],
     },
     text: { type: "string" },
+    diagram: DIAGRAM_SCHEMA,
   },
-  required: ["kind", "text"],
+  required: ["kind"],
 };
 
 const TURN_SCHEMA = {
@@ -51,21 +100,53 @@ const KIND_ALIASES = {
   divider: "divider",
   break: "divider",
   separator: "divider",
+  diagram: "diagram",
+  graph: "diagram",
+  chart: "diagram",
+  figure: "diagram",
+  drawing: "diagram",
+  sketch: "diagram",
 };
 
 const TEXT_LIMITS = { title: 70, step: 110, formula: 60, note: 90, highlight: 70 };
+
+function diagramHasContent(diagram) {
+  if (!diagram || typeof diagram !== "object") return false;
+  const type = String(diagram.type || "").toLowerCase();
+  const list = (value) => (Array.isArray(value) ? value.length : 0);
+  if (type === "plot" || type === "graph") {
+    const hasRange = Number(diagram.xMax) > Number(diagram.xMin) && Number(diagram.yMax) > Number(diagram.yMin);
+    return hasRange || list(diagram.points) > 0 || list(diagram.lines) > 0;
+  }
+  if (type === "numberline" || type === "number_line") return list(diagram.marks) > 0;
+  if (type === "bars" || type === "bar") return list(diagram.items) > 0;
+  if (type === "flow" || type === "process") return list(diagram.steps) > 0;
+  if (type === "shape" || type === "geometry") {
+    return ["triangle", "rectangle", "circle"].includes(diagram.shape) || list(diagram.sides) > 0;
+  }
+  return false;
+}
 
 function normalizeItem(item) {
   if (!item || typeof item !== "object") return null;
   const rawKind = String(item.kind || item.type || "").toLowerCase().trim();
   const text = String(item.text ?? item.content ?? item.body ?? item.value ?? "").trim();
+  const kind = KIND_ALIASES[rawKind];
+
+  if (kind === "diagram") {
+    if (diagramHasContent(item.diagram)) {
+      return { kind: "diagram", text: text.slice(0, 90), diagram: item.diagram };
+    }
+    return text ? { kind: "note", text: text.slice(0, TEXT_LIMITS.note) } : null;
+  }
+
   if (!text) return null;
-  let kind = KIND_ALIASES[rawKind];
-  if (!kind) {
-    kind = text.length < 44 && /[=≈≤≥<>]|[²³√π×÷]/.test(text) ? "formula" : "step";
+  let resolved = kind;
+  if (!resolved) {
+    resolved = text.length < 44 && /[=≈≤≥<>]|[²³√π×÷]/.test(text) ? "formula" : "step";
   }
   const cleaned = text.replace(/^\s*(?:step\s*\d+|\d+)\s*[:.)-]\s*/i, "").trim() || text;
-  return { kind, text: cleaned.slice(0, TEXT_LIMITS[kind] || 120) };
+  return { kind: resolved, text: cleaned.slice(0, TEXT_LIMITS[resolved] || 120) };
 }
 
 function itemsFromSay(say) {
@@ -95,6 +176,7 @@ const TEACHING_CONTRACT = `How you teach, every turn:
 - If they are stuck, give one smaller step or one hint. Never repeat the same explanation in different words.
 - If they ask something unrelated, answer in a sentence and bring them back to the lesson.
 - Write in the student's language. If they switch language, switch with them at once.
+- Draw when a picture teaches faster than words: a graph for a function or equation, a number line for values and inequalities, bars for comparing amounts, a flow for a process or cause and effect, a shape for geometry.
 - Never talk down, never pad, and never say you are just an AI.`;
 
 const BOARD_RULES = `You teach on a whiteboard. Always answer with JSON only.
@@ -106,6 +188,16 @@ Board items, each short and plain, never markdown and never LaTeX:
 - "note": one short hint, aside or reminder, at most 90 characters.
 - "highlight": the final answer or the single takeaway, at most 70 characters.
 - "divider": a break between sections. Use at most one per turn, and never as the first or last item.
+- "diagram": a picture. Put the picture in a "diagram" field on the item and use "text" as its one-line caption. At most one diagram per turn, and only when it truly helps.
+
+Diagram shapes, always with "type":
+- {"type":"plot","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"points":[{"x":1,"y":2,"label":"A"}],"lines":[{"x1":0,"y1":0,"x2":3,"y2":2,"label":"y = 2x"}]} — coordinate graph.
+- {"type":"numberline","min":0,"max":10,"marks":[{"value":3,"label":"3"},{"value":7,"label":"x"}]} — number line.
+- {"type":"bars","items":[{"label":"boys","value":12},{"label":"girls","value":15}]} — bar comparison, up to 5 bars.
+- {"type":"flow","steps":[{"label":"light energy"},{"label":"chlorophyll"},{"label":"glucose"}]} — process in boxes with arrows, up to 5 steps.
+- {"type":"shape","shape":"triangle"|"rectangle"|"circle","sides":["3 cm","4 cm","5 cm"]} — labelled figure; triangle sides are bottom, right, left.
+
+Every diagram label under 16 characters, and every coordinate inside the range you set.
 
 Math is plain unicode only: × ÷ − √ ² ³ π ± ≤ ≥ ≠ → ∴ ∫ Σ, fractions like 3/4, roots like √16.
 
@@ -145,7 +237,8 @@ function normalizeTurn(result, { first = false, fallbackTitle = "" } = {}) {
 
   const seen = new Set();
   items = items.filter((item) => {
-    const key = item.kind === "divider" ? "divider" : item.text.toLowerCase();
+    const key =
+      item.kind === "divider" || item.kind === "diagram" ? item.kind : item.text.toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
