@@ -70,7 +70,11 @@ function BoardItem({ item, step }) {
     );
   }
 
-  return <div className="my-5 border-t-2 border-dashed border-ink/15" />;
+  if (item.kind === "divider") {
+    return <div className="my-5 border-t-2 border-dashed border-ink/15" />;
+  }
+
+  return <p className="py-1.5 font-display text-2xl leading-snug text-ink sm:text-3xl">{text}</p>;
 }
 
 function EmptyBoard({ hint }) {

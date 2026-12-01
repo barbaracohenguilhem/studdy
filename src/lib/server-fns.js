@@ -24,7 +24,55 @@ const TURN_SCHEMA = {
   required: ["say", "items"],
 };
 
-const KINDS = new Set(["title", "step", "formula", "note", "highlight", "divider"]);
+const KIND_ALIASES = {
+  title: "title",
+  heading: "title",
+  header: "title",
+  step: "step",
+  steps: "step",
+  explanation: "step",
+  work: "step",
+  reasoning: "step",
+  formula: "formula",
+  equation: "formula",
+  math: "formula",
+  expression: "formula",
+  note: "note",
+  hint: "note",
+  tip: "note",
+  aside: "note",
+  reminder: "note",
+  highlight: "highlight",
+  answer: "highlight",
+  result: "highlight",
+  takeaway: "highlight",
+  final: "highlight",
+  divider: "divider",
+  break: "divider",
+  separator: "divider",
+};
+
+function normalizeItem(item) {
+  if (!item || typeof item !== "object") return null;
+  const rawKind = String(item.kind || item.type || "").toLowerCase().trim();
+  const text = String(item.text ?? item.content ?? item.body ?? item.value ?? "").trim();
+  if (!text) return null;
+  let kind = KIND_ALIASES[rawKind];
+  if (!kind) {
+    kind = text.length < 44 && /[=≈≤≥<>]|[²³√π×÷]/.test(text) ? "formula" : "step";
+  }
+  const cleaned = text.replace(/^\s*(?:step\s*\d+|\d+)\s*[:.)-]\s*/i, "").trim() || text;
+  return { kind, text: cleaned.slice(0, 220) };
+}
+
+function itemsFromSay(say) {
+  return say
+    .split(/(?<=[.!?])\s+/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 12)
+    .slice(0, 4)
+    .map((text) => ({ kind: "note", text: text.slice(0, 220) }));
+}
 
 const MODE_FOCUS = {
   topic:
@@ -72,12 +120,13 @@ function normalizeTurn(result) {
     typeof result?.say === "string" && result.say.trim()
       ? result.say.trim().slice(0, 900)
       : "Let's keep going. What part feels unclear?";
-  const items = Array.isArray(result?.items)
+  let items = Array.isArray(result?.items)
     ? result.items
-        .filter((item) => item && KINDS.has(item.kind) && typeof item.text === "string" && item.text.trim())
+        .map(normalizeItem)
+        .filter(Boolean)
         .slice(0, 12)
-        .map((item) => ({ kind: item.kind, text: item.text.trim().slice(0, 220) }))
     : [];
+  if (items.length === 0) items = itemsFromSay(say);
   const title = typeof result?.title === "string" ? result.title.trim().slice(0, 120) : "";
   return { say, items, title };
 }
