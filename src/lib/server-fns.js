@@ -262,6 +262,35 @@ export const replyToLesson = createServerFn({ method: "POST" })
     return { turn: tutorTurn };
   });
 
+export const addLessonSources = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      lessonId: z.string().min(1).max(64),
+      sources: z
+        .array(
+          z.object({
+            file_uri: z.string().min(1).max(600),
+            name: z.string().max(200),
+            mime: z.string().max(120).optional(),
+          }),
+        )
+        .min(1)
+        .max(4),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const lesson = await base44.entities.Lesson.get(data.lessonId);
+    const merged = Array.isArray(lesson.sources) ? [...lesson.sources] : [];
+    for (const source of data.sources) {
+      if (merged.length >= 4) break;
+      if (!merged.some((item) => item.file_uri === source.file_uri)) merged.push(source);
+    }
+    const updated = await base44.entities.Lesson.update(lesson.id, { sources: merged });
+    return { sources: updated.sources || merged };
+  });
+
 export const startVoiceTutor = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(

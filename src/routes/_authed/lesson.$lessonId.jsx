@@ -10,7 +10,7 @@ import LessonSources from "@/components/lesson/LessonSources";
 import VoiceTutor from "@/components/lesson/VoiceTutor";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
-import { getLesson, replyToLesson } from "@/lib/server-fns";
+import { addLessonSources, getLesson, replyToLesson } from "@/lib/server-fns";
 
 const MODE_LABELS = { topic: "Topic", homework: "Homework", exam: "Exam prep" };
 
@@ -31,8 +31,10 @@ function LessonPage() {
   const { lesson, turns: initialTurns } = Route.useLoaderData();
   const navigate = useNavigate();
   const replyFn = useServerFn(replyToLesson);
+  const addSourcesFn = useServerFn(addLessonSources);
 
   const [turns, setTurns] = useState(initialTurns);
+  const [sources, setSources] = useState(lesson.sources || []);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -46,6 +48,16 @@ function LessonPage() {
   const boardItems = turns
     .filter((turn) => turn.role === "tutor")
     .flatMap((turn) => (Array.isArray(turn.items) ? turn.items : []));
+
+  const handleAddSources = async (uploaded) => {
+    try {
+      const { sources: next } = await addSourcesFn({ data: { lessonId: lesson.id, sources: uploaded } });
+      setSources(next);
+      toast.success("Attached. Your tutor will read it from now on.");
+    } catch {
+      toast.error("That file couldn't be attached to this lesson.");
+    }
+  };
 
   const handleSend = async (message) => {
     if (sending) return;
@@ -94,7 +106,7 @@ function LessonPage() {
         </Button>
       </header>
 
-      <LessonSources sources={lesson.sources} />
+      <LessonSources sources={sources} onAdd={handleAddSources} />
 
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="h-[44vh] shrink-0 lg:h-auto lg:min-h-0 lg:flex-1">
