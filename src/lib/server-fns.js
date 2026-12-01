@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { billingSnapshot } from "@/lib/billing.server";
 import { createVoiceSession, endVoiceSession } from "@/lib/voice.server";
 
 const DIAGRAM_SCHEMA = {
@@ -306,6 +307,11 @@ export const startLesson = createServerFn({ method: "POST" })
       data.prompt.trim() ||
       (sources.length ? "Work through the problem or material in the attached file." : "");
     if (!prompt) throw new Error("Tell your tutor what to teach you, or attach a file.");
+
+    const plan = await billingSnapshot(base44, context.user.id);
+    if (plan.plan !== "pro" && plan.lessonsUsed >= plan.lessonLimit) {
+      throw new Error("You've used your free lessons this month. Upgrade to Pro for unlimited lessons.");
+    }
 
     const turn = await invokeTutor(base44, {
       mode: data.mode,

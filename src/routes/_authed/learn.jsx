@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, BookOpen, GraduationCap, PencilLine, Sparkles } from "lucide-react";
 import Brand from "@/components/Brand";
@@ -10,6 +11,7 @@ import { SAMPLE_BOARD } from "@/components/lesson/sampleBoard";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { startLesson } from "@/lib/server-fns";
+import { getBilling } from "@/lib/billing-fns";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/learn")({
@@ -48,6 +50,16 @@ function Home() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const startLessonFn = useServerFn(startLesson);
+  const billingFn = useServerFn(getBilling);
+
+  const { data: subscription } = useQuery({
+    queryKey: ["billing"],
+    queryFn: () => billingFn(),
+    enabled: Boolean(user),
+    retry: false,
+  });
+  const isPro = subscription?.plan === "pro";
+  const outOfLessons = Boolean(subscription) && !isPro && subscription.lessonsLeft === 0;
 
   const [mode, setMode] = useState("topic");
   const [prompt, setPrompt] = useState("");
@@ -60,6 +72,7 @@ function Home() {
   const canStart = prompt.trim().length > 0 || sources.length > 0;
 
   const handleStart = async () => {
+    if (outOfLessons) return;
     if (!canStart || starting) {
       if (!canStart) setError("Tell your tutor what to teach you, or add a source file first.");
       return;
@@ -79,7 +92,20 @@ function Home() {
     <div className="min-h-[100dvh] bg-background">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Brand />
-        <UserMenu />
+        <div className="flex items-center gap-2">
+          {subscription ? (
+            isPro ? (
+              <span className="rounded-full bg-marker-pink/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-marker-pink">
+                Pro
+              </span>
+            ) : (
+              <span className="rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                {subscription.lessonsUsed}/{subscription.lessonLimit} free lessons
+              </span>
+            )
+          ) : null}
+          <UserMenu />
+        </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-5 pb-20">
@@ -163,7 +189,7 @@ function Home() {
 
                 <Button
                   onClick={handleStart}
-                  disabled={starting}
+                  disabled={starting || outOfLessons}
                   size="lg"
                   className="rounded-full bg-gradient-to-r from-marker-pink to-marker-blue px-5 text-base font-bold text-white shadow-md hover:opacity-95"
                 >
@@ -174,6 +200,20 @@ function Home() {
             </div>
 
             {error && <p className="mt-2 pl-2 text-sm font-medium text-destructive">{error}</p>}
+
+            {outOfLessons && (
+              <div className="mt-4 rounded-2xl border border-marker-pink/30 bg-marker-pink/[0.06] p-4">
+                <p className="text-sm font-bold text-foreground">
+                  You've used your {subscription.lessonLimit} free lessons this month.
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Go Pro for unlimited lessons, live voice tutoring and file uploads.
+                </p>
+                <Button asChild size="sm" className="mt-3 rounded-full font-semibold">
+                  <Link to="/planos">See plans</Link>
+                </Button>
+              </div>
+            )}
 
             <div className="mt-5 flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (

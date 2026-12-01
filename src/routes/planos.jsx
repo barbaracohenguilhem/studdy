@@ -1,12 +1,21 @@
-import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import Brand from "@/components/Brand";
 import PlanCard from "@/components/pricing/PlanCard";
+import BillingStatus from "@/components/pricing/BillingStatus";
 import { PLANS } from "@/lib/plans";
+import { createCheckoutSession, getBilling } from "@/lib/billing-fns";
+import { openCheckoutPage } from "@/lib/checkout";
+import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/planos")({
+  validateSearch: (search) => ({
+    checkout: typeof search.checkout === "string" ? search.checkout : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Planos — Studdy" },
@@ -40,12 +49,53 @@ const FAQ = [
 ];
 
 function PlansPage() {
-  const [billing, setBilling] = useState("monthly");
+  const [cycle, setCycle] = useState("monthly");
+  const [pending, setPending] = useState(false);
+  const { checkout } = Route.useSearch();
+  const navigate = useNavigate();
+  const { isAuthenticated, isLoadingAuth, navigateToLogin } = useAuth();
+  const checkoutFn = useServerFn(createCheckoutSession);
+  const billingFn = useServerFn(getBilling);
 
-  const handleSelect = () => {
-    toast("Pagamento em configuração", {
-      description: "As assinaturas serão liberadas assim que o Stripe estiver conectado. Avisamos por e-mail.",
-    });
+  const {
+    data: subscription,
+    isLoading: subscriptionLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["billing"],
+    queryFn: () => billingFn(),
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (checkout === "success") {
+      toast.success("Pagamento confirmado. Seu Pro está sendo liberado.");
+      const timer = setTimeout(() => refetch(), 2500);
+      navigate({ to: "/planos", search: {}, replace: true });
+      return () => clearTimeout(timer);
+    }
+    if (checkout === "cancel") {
+      toast("Checkout cancelado", { description: "Nenhuma cobrança foi feita." });
+      navigate({ to: "/planos", search: {}, replace: true });
+    }
+  }, [checkout]);
+
+  const handleSelect = async (plan) => {
+    if (plan.monthly === 0 || pending) return;
+    if (!isAuthenticated) {
+      navigateToLogin();
+      return;
+    }
+    setPending(true);
+    try {
+      const interval = cycle === "yearly" ? "year" : "month";
+      await openCheckoutPage(() => checkoutFn({ data: { interval } }));
+    } catch (error) {
+      toast.error(error?.message || "Não foi possível abrir o checkout. Tente de novo.");
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -58,9 +108,15 @@ function PlansPage() {
           <Link to="/" className="text-muted-foreground hover:text-foreground">
             Como funciona
           </Link>
-          <Link to="/login" className="text-marker-blue hover:underline">
-            Entrar
-          </Link>
+          {isAuthenticated && !isLoadingAuth ? (
+            <Link to="/learn" className="text-marker-blue hover:underline">
+              Meu quadro
+            </Link>
+          ) : (
+            <Link to="/login" className="text-marker-blue hover:underline">
+              Entrar
+            </Link>
+          )}
         </nav>
       </header>
 
@@ -76,20 +132,20 @@ function PlansPage() {
           <div className="mt-7 inline-flex rounded-full border border-border bg-card p-1 shadow-sm">
             <button
               type="button"
-              onClick={() => setBilling("monthly")}
+              onClick={() => setCycle("monthly")}
               className={cn(
                 "rounded-full px-5 py-2 text-sm font-semibold transition-colors",
-                billing === "monthly" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                cycle === "monthly" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
               )}
             >
               Mensal
             </button>
             <button
               type="button"
-              onClick={() => setBilling("yearly")}
+              onClick={() => setCycle("yearly")}
               className={cn(
                 "flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition-colors",
-                billing === "yearly" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                cycle === "yearly" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
               )}
             >
               Anual
@@ -100,9 +156,20 @@ function PlansPage() {
           </div>
         </div>
 
+        {isAuthenticated ? (
+          <BillingStatus subscription={subscription} loading={subscriptionLoading} />
+        ) : null}
+
         <div className="mx-auto mt-10 grid max-w-3xl gap-5 sm:grid-cols-2">
           {PLANS.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} billing={billing} onSelect={handleSelect} />
+            <PlanCard
+              key={plan.id}
+              plan={plan}
+              billing={cycle}
+              onSelect={handleSelect}
+              busy={pending && plan.id === "pro"}
+              freeTo={isAuthenticated ? "/learn" : "/register"}
+            />
           ))}
         </div>
 

@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
-export default function PlanCard({ plan, billing, onSelect }) {
+export default function PlanCard({ plan, billing, onSelect, busy = false, freeTo = "/register" }) {
   const price = billing === "yearly" ? plan.yearly : plan.monthly;
   const isFree = plan.monthly === 0;
 
@@ -48,15 +48,23 @@ export default function PlanCard({ plan, billing, onSelect }) {
 
       {isFree ? (
         <Button asChild variant="outline" size="lg" className="mt-7 rounded-full font-semibold">
-          <Link to="/register">{plan.cta}</Link>
+          <Link to={freeTo}>{plan.cta}</Link>
         </Button>
       ) : (
         <Button
           size="lg"
           onClick={() => onSelect(plan)}
+          disabled={busy}
           className="mt-7 rounded-full bg-gradient-to-r from-marker-pink to-marker-blue text-base font-bold text-white shadow-md hover:opacity-95"
         >
-          {plan.cta}
+          {busy ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Abrindo o checkout…
+            </>
+          ) : (
+            plan.cta
+          )}
         </Button>
       )}
     </div>
